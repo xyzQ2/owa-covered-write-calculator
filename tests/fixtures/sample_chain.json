@@ -1,0 +1,27 @@
+{
+  "symbol": "IBM",
+  "underlyingPrice": 270.49,
+  "callExpDateMap": {
+    "2026-09-18:96": {
+      "195.0": [
+        {"symbol": "IBM 260918C00195000", "description": "IBM Sep 18 2026 195 Call",
+         "bid": 77.30, "ask": 80.45, "mark": 78.0, "last": 79.0,
+         "strikePrice": 195.0, "daysToExpiration": 96}
+      ],
+      "280.0": [
+        {"symbol": "IBM 260918C00280000", "description": "IBM Sep 18 2026 280 Call",
+         "bid": 3.00, "ask": 3.40, "mark": 3.20, "last": 3.10,
+         "strikePrice": 280.0, "daysToExpiration": 96}
+      ]
+    }
+  },
+  "putExpDateMap": {
+    "2026-09-18:96": {
+      "260.0": [
+        {"symbol": "IBM 260918P00260000", "description": "IBM Sep 18 2026 260 Put",
+         "bid": 5.10, "ask": 5.50, "mark": 5.30, "last": 5.20,
+         "strikePrice": 260.0, "daysToExpiration": 96}
+      ]
+    }
+  }
+}
