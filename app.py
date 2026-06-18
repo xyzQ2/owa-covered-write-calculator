@@ -101,6 +101,22 @@ st.markdown(
     f"&nbsp;|&nbsp; Exp {expiry:%d-%b-%y} &nbsp;|&nbsp; {days} days &nbsp;|&nbsp; {div_txt}"
     f"</div>", unsafe_allow_html=True)
 
+# ---- CSV export ---------------------------------------------------------
+# Export the on-screen columns. Returns are raw decimals (0.0451 = 4.51%) so the
+# CSV is spreadsheet-ready for further math, not display-formatted percentages.
+_export_cols = ["Strike", "Bid", "Ask", "Price", "TVal",
+                "StandstillSimple", "StandstillAnnual", "Breakeven",
+                "ExercisedSimple", "ExercisedAnnual", "Exercised"]
+_export_round = {"Strike": 2, "Bid": 2, "Ask": 2, "Price": 2, "TVal": 2, "Breakeven": 2,
+                 "StandstillSimple": 6, "StandstillAnnual": 6,
+                 "ExercisedSimple": 6, "ExercisedAnnual": 6}
+st.download_button(
+    "⬇ Export CSV",
+    data=out[_export_cols].round(_export_round).to_csv(index=False).encode("utf-8"),
+    file_name=f"owa_{ticker}_{side}_{expiry:%Y-%m-%d}.csv",
+    mime="text/csv",
+)
+
 # ---- Table --------------------------------------------------------------
 head = ("<table class='owa'><tr>"
         "<th>Strike</th><th>Bid</th><th>Ask</th><th>Price</th><th>T Val</th>"
