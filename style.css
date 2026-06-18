@@ -1,0 +1,15 @@
+/* Bloomberg-terminal theme for the OWA table */
+.owa-wrap { background:#000; padding:8px 10px; font-family: Menlo, Consolas, monospace; }
+.owa-head { color:#ff9900; font-weight:700; letter-spacing:.5px; margin-bottom:4px; }
+.owa-head .sym { color:#ffffff; }
+.owa-up { color:#33ff66; } .owa-down { color:#ff4d4d; }
+table.owa { border-collapse:collapse; width:100%; color:#ff9900; font-size:13px; }
+table.owa th { color:#33ccff; text-align:right; padding:2px 8px; border-bottom:1px solid #333;
+  white-space:nowrap; }
+table.owa td { text-align:right; padding:1px 8px; border-bottom:1px solid #111; white-space:nowrap; }
+table.owa td.strike { color:#ffffff; text-align:left; }
+table.owa td.price { background:#ffd400; color:#000; font-weight:700; } /* yellow Price col */
+table.owa tr.exercised td.strike::after { content:" e"; color:#33ccff; font-size:10px; }
+.owa-foot { color:#888; font-size:11px; margin-top:6px; }
+/* tighten default Streamlit chrome so it reads like a terminal */
+.block-container { padding-top:1.5rem; }
