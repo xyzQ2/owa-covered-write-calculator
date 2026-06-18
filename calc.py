@@ -44,3 +44,16 @@ def _intrinsic(spot: float, strike: float, side: str) -> float:
 def time_value(price: float, spot: float, strike: float, side: str) -> float:
     """Option time value = price - intrinsic value, by side."""
     return _num(price) - _intrinsic(_num(spot), _num(strike), side)
+
+
+def annualize(simple: float, days: int, compound: bool) -> float:
+    """Annualize a simple-period return.
+
+    days is guarded to >= 1 to avoid divide-by-zero. Compound uses
+    (1 + r)^A - 1 only when 1 + r > 0; otherwise falls back to simple annual.
+    """
+    r = _num(simple)
+    a = 365.0 / max(int(days), 1)
+    if compound and (1.0 + r) > 0:
+        return (1.0 + r) ** a - 1.0
+    return r * a

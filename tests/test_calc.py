@@ -32,3 +32,25 @@ def test_time_value_put_itm():
     # put intrinsic = max(0, K - S)
     tv = calc.time_value(price=6.00, spot=95.0, strike=100.0, side="put")
     assert round(tv, 2) == 1.00  # intrinsic 5 -> tv 1
+
+
+def test_annualize_simple():
+    # 5% over ~73 days, simple: 0.05 * 365/73 = 0.25
+    assert round(calc.annualize(0.05, days=73, compound=False), 4) == 0.25
+
+
+def test_annualize_compound():
+    val = calc.annualize(0.05, days=73, compound=True)
+    # (1.05)^(365/73) - 1 = 1.05^5 - 1 = 0.27628...
+    assert round(val, 4) == 0.2763
+
+
+def test_annualize_days_guard():
+    # days < 1 collapses to 1 -> A=365, simple stays finite (no div-by-zero)
+    assert calc.annualize(0.01, days=0, compound=False) == round(0.01 * 365, 10)
+
+
+def test_annualize_compound_negative_base_falls_back_to_simple():
+    # 1 + r <= 0 -> cannot raise to fractional power; fall back to simple annual
+    r = -1.5
+    assert calc.annualize(r, days=73, compound=True) == calc.annualize(r, days=73, compound=False)
