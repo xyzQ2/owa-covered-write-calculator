@@ -11,6 +11,9 @@ import pathlib
 import datetime as dt
 
 import pandas as pd
+from dotenv import load_dotenv
+
+load_dotenv(pathlib.Path(__file__).resolve().parent / ".env")
 
 # Fallback: add the local schwab-py checkout to sys.path only when schwab-py is not
 # already installed as a package (e.g. editable install or pip install schwab-py).
@@ -33,8 +36,11 @@ def flatten_chain(chain: dict, side: str) -> pd.DataFrame:
     for _exp, strikes in (chain.get(key) or {}).items():
         for _strike, options in strikes.items():
             for o in options:
+                sp = o.get("strikePrice")
+                if sp is None:
+                    continue
                 rows.append({
-                    "Strike": float(o.get("strikePrice")),
+                    "Strike": float(sp),
                     "Bid": o.get("bid"),
                     "Ask": o.get("ask"),
                     "Mark": o.get("mark"),
@@ -47,11 +53,6 @@ def flatten_chain(chain: dict, side: str) -> pd.DataFrame:
     if not df.empty:
         df = df.sort_values("Strike").reset_index(drop=True)
     return df
-
-
-from dotenv import load_dotenv
-
-load_dotenv(pathlib.Path(__file__).resolve().parent / ".env")
 
 
 def _client():
@@ -108,10 +109,13 @@ def get_underlying(ticker: str) -> dict:
     c = _client()
     r = c.get_quote(ticker)
     r.raise_for_status()
-    payload = r.json().get(ticker, {})
+    data = r.json()
+    payload = data.get(ticker) or data.get(ticker.upper())
+    if payload is None:
+        raise KeyError(f"ticker {ticker!r} not found in quote response; got keys: {list(data)}")
     quote = payload.get("quote", {})
     fund = payload.get("fundamental", {})
-    spot = quote.get("lastPrice") or quote.get("mark") or quote.get("closePrice")
+    spot = next((quote.get(k) for k in ("lastPrice", "mark", "closePrice") if quote.get(k) is not None), None)
     ex = fund.get("divExDate")
     ex_date = None
     if ex:
