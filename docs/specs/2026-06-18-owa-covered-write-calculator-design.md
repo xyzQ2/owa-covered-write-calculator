@@ -38,7 +38,10 @@ owa/
   schwab_data.py  # thin wrapper: auth + fetch chain, quote, dividend, expirations
   calc.py         # pure functions: time value, standstill/exercised/breakeven, simple+annual
   style.css       # Bloomberg terminal theme, injected via st.markdown
-  test_calc.py    # unit tests for calc.py (no network)
+  tests/
+    test_calc.py        # unit tests for calc.py (no network)
+    test_flatten.py     # offline flatten test against a recorded chain JSON
+    fixtures/           # recorded get_option_chain JSON fixture
   docs/specs/...   # this design doc
 ```
 
