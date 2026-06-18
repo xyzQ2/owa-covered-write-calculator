@@ -97,8 +97,9 @@ owa/
 
 ## Calculations
 
-Notation: `S` = underlying spot, `K` = strike, `P` = option price (see **Price selection**
-below — this is the *same* value shown in the Price column and used in every formula),
+Notation: `S` = underlying spot, `K` = strike, `P` = premium received = the option **bid**
+(see **Price selection** below — the *same* value shown in the Price column and used in
+every formula),
 `D` = dividends paid before expiration (see **Dividend handling**), `days` = calendar days
 to expiry guarded as `days = max(days, 1)`, annualization factor `A = 365/days`.
 
@@ -110,9 +111,11 @@ The two return families follow standard OWA conventions:
   already ITM at standstill it equals the Standstill return and carries the `e` flag.
 
 ### Price selection (`P`)
-`P` = mid `(bid + ask)/2` **only when both `bid > 0` and `ask > 0`**; otherwise fall back
-to `mark`, then `last`; if all are null/0, display `—` and skip all return math for that
-row. The Price column displays exactly this `P` so the table reconciles with the formulas.
+This is a **write** calculator — the user *sells* the option, so the premium received is
+the **bid**. `P = bid` when `bid > 0`; otherwise fall back to `mark`, then `last`; if all
+are null/0, display `—` and skip all return math for that row. The Price column displays
+exactly this `P`, matching the screenshot where the Price column equals the Bid (e.g.
+K=195 Price 77.30 = Bid 77.30) and TVal reconciles only off the bid.
 
 ### Dividend handling (`D`)
 v1 assumes **at most one upcoming dividend** in the expiry window. `D = divAmount` when the
@@ -179,16 +182,17 @@ subtracted from returns) — see the Testing note on screenshot parity.
 - Invalid / non-optionable ticker → inline amber error message, no table.
 - Schwab auth failure (expired token) → clear message instructing the user to refresh the
   token via the existing notebook flow; the app does not run the manual OAuth flow.
-- Missing bid/ask for a strike → apply the **Price selection** rule (mid only when both
-  bid>0 and ask>0, else mark, else last, else `—` with return math skipped).
+- Missing bid for a strike → apply the **Price selection** rule (bid when bid>0, else
+  mark, else last, else `—` with return math skipped).
 - API non-200 → surface status + message; do not crash the app.
 
 ## Testing
 
 - `test_calc.py`: pure-function unit tests for `calc.py`. **Screenshot parity scope:** the
-  IBM screenshot calibrates the **Price and Time Value** columns exactly (K=195: Price
-  77.30, intrinsic 75.49 → TVal ≈ 1.81; K=200: Price 72.85 → TVal ≈ 2.05, implying spot
-  S ≈ 270.5, consistent with the header). Return *percentages* are validated against
+  IBM screenshot calibrates the **Price and Time Value** columns exactly (Price = Bid;
+  K=195: Price 77.30, intrinsic 75.49 → TVal ≈ 1.81; K=200: Price 72.85 → TVal ≈ 2.05,
+  implying spot S ≈ 270.5, consistent with the header). Return *percentages* are validated
+  against
   **hand-computed values from this spec's premium-based formulas**, not against Bloomberg's
   carry-adjusted cells — exact return parity with Bloomberg (which may fold in its 7.5%
   carry) is explicitly NOT a v1 goal. Tests cover calls and puts, ITM/OTM, the exercised
