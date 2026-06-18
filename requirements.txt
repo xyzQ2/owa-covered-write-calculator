@@ -2,7 +2,11 @@ streamlit>=1.33
 pandas>=2.0
 python-dotenv>=1.0
 pytest>=8.0
-# schwab-py itself is installed editable from the local checkout (see Step 3), which pulls
-# its runtime deps (authlib, httpx, python-dateutil, websockets, prompt_toolkit). Do NOT rely
-# on the sys.path shim alone — that imports the package but not its dependencies.
--e ../api-schwab-py
+# schwab-py 1.5.x is REQUIRED: the shared token.json (written by the ibhft project's
+# schwab-py 1.5.1, at /Users/qboy/ibhft/token.json) uses the newer
+# {"creation_timestamp":..,"token":{..}} wrapper that the vendored alpha in
+# ../api-schwab-py (0.0.0a29) cannot parse (KeyError: access_token at first API call).
+# This pulls schwab-py's runtime deps (authlib, httpx, python-dateutil, websockets,
+# prompt_toolkit). The sys.path shim in schwab_data.py only falls back to the vendored
+# checkout when schwab isn't already importable, so the pip package always wins.
+schwab-py>=1.5.1
