@@ -84,9 +84,7 @@ def _next_monthly(expirations: list[dt.date]) -> dt.date | None:
 
 
 def list_expirations(ticker: str) -> list[dt.date]:
-    # NOTE: verify the response field names (expirationList / expirationDate) against a real
-    # get_option_expiration_chain response on the first live run — a wrong key silently yields
-    # an empty list and an empty expiry dropdown.
+    # Field names (expirationList / expirationDate) verified live against Schwab 2026-06.
     c = _client()
     r = c.get_option_expiration_chain(ticker)
     r.raise_for_status()
@@ -103,8 +101,7 @@ def list_expirations(ticker: str) -> list[dt.date]:
 def get_underlying(ticker: str) -> dict:
     """Spot price, day change, and dividend info from the quote fundamental block.
 
-    NOTE: verify the fundamental field names (divAmount/divExDate/divYield) against a
-    real response the first time this runs; a wrong key silently yields 0 dividend.
+    Fundamental field names (divAmount/divExDate/divYield) verified live against Schwab 2026-06.
     """
     c = _client()
     r = c.get_quote(ticker)

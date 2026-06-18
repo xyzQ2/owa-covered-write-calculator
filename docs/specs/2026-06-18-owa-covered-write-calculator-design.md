@@ -73,9 +73,10 @@ owa/
 - **`calc.py`** — pure, network-free functions operating on plain numbers / a DataFrame.
   Given spot `S`, strike `K`, option price `P`, dividends-before-expiry `D`, days to
   expiry `days`, and side, returns the analytic columns (formulas below). Easy to unit
-  test against the screenshot. `calc.compute(df, S, D, days, side, interest, compound)`
+  test against the screenshot. `calc.compute(df, S, D, days, side, compound)`
   takes the chain DataFrame and adds exactly these output columns (the binding contract
-  for `app.py`'s renderer):
+  for `app.py`'s renderer). (Interest % is display-only and is intentionally NOT a
+  `compute` argument — see the Interest / annualization toggle section.)
   `Price, TVal, StandstillSimple, StandstillAnnual, Breakeven, ExercisedSimple,
   ExercisedAnnual, Exercised` (bool flag for the `e` marker). Rows with no usable price
   get `Price = NaN` and `NaN` analytics.
@@ -92,7 +93,7 @@ owa/
    `divExDate`, `divYield`.
 2. `list_expirations(ticker)` → expiry dropdown (default nearest monthly 30–90 DTE).
 3. On expiry + side selection → `get_chain(ticker, side, expiry)` → strike DataFrame.
-4. `calc.compute(df, S, dividends, days, side, interest, compound)` → adds return columns.
+4. `calc.compute(df, S, dividends, days, side, compound)` → adds return columns.
 5. `app.py` renders the terminal grid.
 
 ## Calculations
@@ -158,7 +159,7 @@ A strike is marked **expected-to-be-exercised** when its short option is strictl
 money at the standstill assumption:
 - Calls: `S > K` (strict — exact ATM `S == K` is not flagged).
 - Puts: `S < K` (strict).
-Such rows display the `e` estimate marker next to the Exercised return, matching the
+Such rows display the `e` estimate marker on the strike (a row tag), matching the
 screenshot footnote "Option will be exercised at expiration / e - Estimate".
 
 ### Interest / annualization toggle
