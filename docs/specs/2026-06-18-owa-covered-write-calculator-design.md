@@ -22,8 +22,15 @@ Reference: Bloomberg OWA screenshot (IBM US Equity, Calls, Exp 18-Sep-2026).
 - **Option side:** **Calls + Puts** toggle in the header.
 - **Expirations:** ticker entry → **expiry dropdown**, default = nearest standard
   monthly expiration 30–90 days out (matching the screenshot's 18-Sep selection).
-- **Auth:** reuse the shared Schwab credentials (`/Users/qboy/Downloads/hft/config.py`)
-  and shared token file (`/Users/qboy/ibhft/token.json`). No separate token for `owa/`.
+- **Auth:** credentials come from a **gitignored `owa/.env`** (loaded via
+  `python-dotenv`), seeded from the existing `config.py` values, keeping `owa/`
+  self-contained and the secrets out of any git repo. Keys: `api_key`, `app_secret`,
+  `token_path`. `token_path` points at the **shared** token file
+  `/Users/qboy/ibhft/token.json` (already gitignored there) — no separate token for `owa/`.
+  An `.env.example` (no secrets) is committed to document the required keys. Rationale:
+  importing the parent `config.py` would couple `owa/` to `Downloads/hft`'s path via a
+  `sys.path` hack; a local gitignored `.env` mirrors the convention already used by the
+  `ibhft` project and prevents accidental secret commits.
 - **Exercised flag:** replicate the screenshot's `e` (estimate) marker indicating a
   strike where the option is expected to be exercised at expiration.
 
@@ -49,7 +56,7 @@ owa/
 
 - **`schwab_data.py`** — owns all I/O. Authenticates via
   `schwab.auth.client_from_token_file(token_path, api_key, app_secret)` using values
-  imported from the shared `config.py`. Exposes:
+  loaded from the gitignored `owa/.env` (via `python-dotenv` / `os.environ`). Exposes:
   - `get_underlying(ticker) -> Underlying` — spot price, day change, plus dividend
     amount / ex-date / yield from the `get_quote` `fundamental` block.
   - `list_expirations(ticker) -> list[date]` — from `get_option_expiration_chain`,
@@ -60,7 +67,8 @@ owa/
     the existing flatten pattern from `cs_cc_options.ipynb`) into one row per strike with
     columns `Strike, Bid, Ask, Mark, Last, DaysToExpiration`.
   - No business math lives here.
-  - Auth uses `config.app_secret` (the file also defines `api_secret`; use `app_secret`).
+  - Auth uses the `.env` `app_secret` value (the legacy `config.py` also defines an
+    equal `api_secret`; the Schwab client's third arg is the app secret — use `app_secret`).
 
 - **`calc.py`** — pure, network-free functions operating on plain numbers / a DataFrame.
   Given spot `S`, strike `K`, option price `P`, dividends-before-expiry `D`, days to
