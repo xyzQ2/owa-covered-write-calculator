@@ -54,3 +54,65 @@ def test_annualize_compound_negative_base_falls_back_to_simple():
     # 1 + r <= 0 -> cannot raise to fractional power; fall back to simple annual
     r = -1.5
     assert calc.annualize(r, days=73, compound=True) == calc.annualize(r, days=73, compound=False)
+
+
+import pandas as pd
+
+
+def _chain():
+    # two call strikes around spot ~270.49
+    return pd.DataFrame(
+        [
+            {"Strike": 195.0, "Bid": 77.30, "Ask": 80.45, "Mark": 78.0, "Last": 79.0},
+            {"Strike": 280.0, "Bid": 3.00, "Ask": 3.40, "Mark": 3.2, "Last": 3.1},
+            {"Strike": 300.0, "Bid": 0.0, "Ask": 0.0, "Mark": 0.0, "Last": 0.0},  # no price
+        ]
+    )
+
+
+def test_compute_call_columns_and_values():
+    out = calc.compute(_chain(), spot=270.49, dividends=0.0, days=96,
+                       side="call", compound=False)
+    expected = {"Price", "TVal", "StandstillSimple", "StandstillAnnual",
+                "Breakeven", "ExercisedSimple", "ExercisedAnnual", "Exercised"}
+    assert expected.issubset(out.columns)
+
+    itm = out.loc[out["Strike"] == 195.0].iloc[0]
+    assert itm["Price"] == 77.30
+    assert round(itm["TVal"], 2) == 1.81
+    # ND = S - P = 270.49 - 77.30 = 193.19 ; standstill = (TVal + 0)/ND
+    assert round(itm["StandstillSimple"], 5) == round(1.81 / 193.19, 5)
+    # Breakeven = S - P - D
+    assert round(itm["Breakeven"], 2) == round(270.49 - 77.30, 2)
+    assert bool(itm["Exercised"]) is True  # S > K -> will be called
+
+
+def test_compute_otm_call_not_exercised():
+    out = calc.compute(_chain(), spot=270.49, dividends=0.0, days=96,
+                       side="call", compound=False)
+    otm = out.loc[out["Strike"] == 280.0].iloc[0]
+    assert bool(otm["Exercised"]) is False  # S < K
+    # Exercised (if-called) Simple = ((K - S) + P + D)/ND
+    nd = 270.49 - 3.00
+    assert round(otm["ExercisedSimple"], 5) == round(((280.0 - 270.49) + 3.00) / nd, 5)
+
+
+def test_compute_no_price_row_is_nan():
+    out = calc.compute(_chain(), spot=270.49, dividends=0.0, days=96,
+                       side="call", compound=False)
+    dead = out.loc[out["Strike"] == 300.0].iloc[0]
+    assert math.isnan(dead["Price"])
+    assert math.isnan(dead["StandstillSimple"])
+    assert bool(dead["Exercised"]) is False
+
+
+def test_compute_put_side():
+    df = pd.DataFrame([{"Strike": 100.0, "Bid": 6.0, "Ask": 6.4, "Mark": 6.2, "Last": 6.1}])
+    out = calc.compute(df, spot=95.0, dividends=0.0, days=30, side="put", compound=False)
+    row = out.iloc[0]
+    ni = 100.0 - 6.0  # K - P
+    assert round(row["TVal"], 2) == 1.00
+    assert round(row["StandstillSimple"], 5) == round(1.00 / ni, 5)
+    assert round(row["Breakeven"], 2) == 94.00  # K - P
+    assert round(row["ExercisedSimple"], 5) == round(6.0 / ni, 5)
+    assert bool(row["Exercised"]) is True  # S < K -> assigned

@@ -57,3 +57,64 @@ def annualize(simple: float, days: int, compound: bool) -> float:
     if compound and (1.0 + r) > 0:
         return (1.0 + r) ** a - 1.0
     return r * a
+
+
+import pandas as pd
+
+
+def compute(df: "pd.DataFrame", spot: float, dividends: float, days: int,
+            side: str, compound: bool) -> "pd.DataFrame":
+    """Add covered-write analytic columns to a chain DataFrame.
+
+    Input columns required: Strike, Bid, Ask, Mark, Last.
+    Output columns added: Price, TVal, StandstillSimple, StandstillAnnual,
+    Breakeven, ExercisedSimple, ExercisedAnnual, Exercised (bool e-flag).
+    """
+    S = _num(spot)
+    D = _num(dividends)
+    out = df.copy()
+
+    rows = []
+    for _, r in out.iterrows():
+        K = _num(r["Strike"])
+        P = write_price(r.get("Bid"), r.get("Ask"), r.get("Mark"), r.get("Last"))
+
+        rec = {
+            "Price": P, "TVal": math.nan,
+            "StandstillSimple": math.nan, "StandstillAnnual": math.nan,
+            "Breakeven": math.nan,
+            "ExercisedSimple": math.nan, "ExercisedAnnual": math.nan,
+            "Exercised": False,
+        }
+
+        if not math.isnan(P):
+            tv = time_value(P, S, K, side)
+            rec["TVal"] = tv
+            if side == "call":
+                nd = S - P  # net debit
+                rec["Exercised"] = S > K
+                if nd > 0:
+                    ss = (tv + D) / nd
+                    ex = ((K - S) + P + D) / nd
+                    rec["Breakeven"] = S - P - D
+                    rec["StandstillSimple"] = ss
+                    rec["ExercisedSimple"] = ex
+                    rec["StandstillAnnual"] = annualize(ss, days, compound)
+                    rec["ExercisedAnnual"] = annualize(ex, days, compound)
+            else:  # put
+                ni = K - P  # cash secured
+                rec["Exercised"] = S < K
+                if ni > 0:
+                    ss = tv / ni
+                    ex = P / ni
+                    rec["Breakeven"] = K - P
+                    rec["StandstillSimple"] = ss
+                    rec["ExercisedSimple"] = ex
+                    rec["StandstillAnnual"] = annualize(ss, days, compound)
+                    rec["ExercisedAnnual"] = annualize(ex, days, compound)
+        rows.append(rec)
+
+    for col in ["Price", "TVal", "StandstillSimple", "StandstillAnnual",
+                "Breakeven", "ExercisedSimple", "ExercisedAnnual", "Exercised"]:
+        out[col] = [row[col] for row in rows]
+    return out
