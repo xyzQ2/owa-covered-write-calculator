@@ -1,0 +1,8 @@
+streamlit>=1.33
+pandas>=2.0
+python-dotenv>=1.0
+pytest>=8.0
+# schwab-py itself is installed editable from the local checkout (see Step 3), which pulls
+# its runtime deps (authlib, httpx, python-dateutil, websockets, prompt_toolkit). Do NOT rely
+# on the sys.path shim alone — that imports the package but not its dependencies.
+-e ../api-schwab-py
