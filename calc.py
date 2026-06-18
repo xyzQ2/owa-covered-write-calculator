@@ -33,3 +33,14 @@ def write_price(bid, ask, mark, last) -> float:
     if l > 0:
         return l
     return math.nan
+
+
+def _intrinsic(spot: float, strike: float, side: str) -> float:
+    if side == "call":
+        return max(0.0, spot - strike)
+    return max(0.0, strike - spot)
+
+
+def time_value(price: float, spot: float, strike: float, side: str) -> float:
+    """Option time value = price - intrinsic value, by side."""
+    return _num(price) - _intrinsic(_num(spot), _num(strike), side)
