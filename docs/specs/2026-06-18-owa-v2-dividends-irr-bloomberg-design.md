@@ -195,7 +195,9 @@ strike under the `proceeds = min(S,K)` rule above.
   return NaN); non-convergence (no sign change) → NaN.
 - `dividends.py`: annual→per-payment (6.76→1.69); forward-only quarterly projection into a
   window; **half-open boundary** (ex-date == window_start excluded, == window_end included);
-  `raw_total` vs reinvest-grown `total_at_expiry`.
+  `raw_total` sum.
+- `finance.py`: the reinvestment-growth term in `covered_write_cashflows` (each dividend = raw
+  inflow at ex-date + growth at exit) is exercised by an XIRR case with a non-zero reinvest rate.
 - `calc.py`: re-validate **every** Standstill CoC / Breakeven / Exercised CoC / Simple-mode
   Annual value against the screenshot rows (195/200/290/310) at Margin 100% c=0; **Standstill
   CoC ≡ Standstill IRR-consistency** for an ITM strike (the C1 regression); Margin<100% leverage
