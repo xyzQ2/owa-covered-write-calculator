@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 
+import pandas as pd
+
 
 def _num(x) -> float:
     """Coerce to float, treating None/blank as NaN."""
@@ -36,6 +38,8 @@ def write_price(bid, ask, mark, last) -> float:
 
 
 def _intrinsic(spot: float, strike: float, side: str) -> float:
+    if math.isnan(spot) or math.isnan(strike):
+        return math.nan
     if side == "call":
         return max(0.0, spot - strike)
     return max(0.0, strike - spot)
@@ -57,9 +61,6 @@ def annualize(simple: float, days: int, compound: bool) -> float:
     if compound and (1.0 + r) > 0:
         return (1.0 + r) ** a - 1.0
     return r * a
-
-
-import pandas as pd
 
 
 def compute(df: "pd.DataFrame", spot: float, dividends: float, days: int,

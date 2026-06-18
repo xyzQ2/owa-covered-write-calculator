@@ -1,4 +1,6 @@
 import math
+
+import pandas as pd
 import calc
 
 
@@ -54,9 +56,6 @@ def test_annualize_compound_negative_base_falls_back_to_simple():
     # 1 + r <= 0 -> cannot raise to fractional power; fall back to simple annual
     r = -1.5
     assert calc.annualize(r, days=73, compound=True) == calc.annualize(r, days=73, compound=False)
-
-
-import pandas as pd
 
 
 def _chain():
@@ -116,3 +115,29 @@ def test_compute_put_side():
     assert round(row["Breakeven"], 2) == 94.00  # K - P
     assert round(row["ExercisedSimple"], 5) == round(6.0 / ni, 5)
     assert bool(row["Exercised"]) is True  # S < K -> assigned
+
+
+def test_time_value_nan_spot_propagates():
+    assert math.isnan(calc.time_value(price=2.0, spot=float('nan'), strike=100.0, side='call'))
+
+
+def test_time_value_nan_price_propagates():
+    assert math.isnan(calc.time_value(price=float('nan'), spot=100.0, strike=95.0, side='call'))
+
+
+def test_compute_call_with_dividends():
+    # ITM call: Strike=195, Bid=77.30, spot=270.49, dividends=1.50, days=96, compound=False
+    # TVal = P - intrinsic = 77.30 - (270.49 - 195) = 77.30 - 75.49 = 1.81
+    # Breakeven = S - P - D = 270.49 - 77.30 - 1.50
+    # StandstillSimple = (TVal + D) / (S - P) = (TVal + 1.50) / (270.49 - 77.30)
+    S, P, K, D = 270.49, 77.30, 195.0, 1.50
+    tv = round(P - (S - K), 2)  # 1.81
+    expected_breakeven = round(S - P - D, 2)
+    expected_standstill = round((tv + D) / (S - P), 5)
+
+    df = pd.DataFrame([{"Strike": K, "Bid": P, "Ask": 0.0, "Mark": 0.0, "Last": 0.0}])
+    out = calc.compute(df, spot=S, dividends=D, days=96, side="call", compound=False)
+    row = out.iloc[0]
+
+    assert round(row["Breakeven"], 2) == expected_breakeven
+    assert round(row["StandstillSimple"], 5) == expected_standstill
