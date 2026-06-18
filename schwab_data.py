@@ -12,10 +12,14 @@ import datetime as dt
 
 import pandas as pd
 
-# use the local schwab-py checkout
-_SCHWAB_LIB = pathlib.Path(__file__).resolve().parent.parent / "api-schwab-py"
-if _SCHWAB_LIB.exists() and str(_SCHWAB_LIB) not in sys.path:
-    sys.path.insert(0, str(_SCHWAB_LIB))
+# Fallback: add the local schwab-py checkout to sys.path only when schwab-py is not
+# already installed as a package (e.g. editable install or pip install schwab-py).
+try:
+    import schwab  # noqa: F401 — already installed, nothing to do
+except ImportError:
+    _SCHWAB_LIB = pathlib.Path(__file__).resolve().parent.parent / "api-schwab-py"
+    if _SCHWAB_LIB.exists() and str(_SCHWAB_LIB) not in sys.path:
+        sys.path.insert(0, str(_SCHWAB_LIB))
 
 
 def flatten_chain(chain: dict, side: str) -> pd.DataFrame:
@@ -43,3 +47,103 @@ def flatten_chain(chain: dict, side: str) -> pd.DataFrame:
     if not df.empty:
         df = df.sort_values("Strike").reset_index(drop=True)
     return df
+
+
+from dotenv import load_dotenv
+
+load_dotenv(pathlib.Path(__file__).resolve().parent / ".env")
+
+
+def _client():
+    from schwab import auth
+    api_key = os.environ["api_key"]
+    app_secret = os.environ["app_secret"]
+    token_path = os.environ["token_path"]
+    return auth.client_from_token_file(token_path, api_key, app_secret)
+
+
+def _is_monthly(d: dt.date) -> bool:
+    """Standard monthly expirations fall on the 3rd Friday (weekday 4, day 15-21)."""
+    return d.weekday() == 4 and 15 <= d.day <= 21
+
+
+def _next_monthly(expirations: list[dt.date]) -> dt.date | None:
+    """Default selection: the nearest standard *monthly* (3rd-Friday) expiration in the
+    30-90 DTE window; fall back to the nearest 30-90 DTE expiry of any kind; then the
+    nearest future expiry."""
+    today = dt.date.today()
+    future = sorted(e for e in expirations if e >= today)
+    window = [e for e in future if 30 <= (e - today).days <= 90]
+    monthly_window = [e for e in window if _is_monthly(e)]
+    if monthly_window:
+        return monthly_window[0]
+    if window:
+        return window[0]
+    return future[0] if future else None
+
+
+def list_expirations(ticker: str) -> list[dt.date]:
+    # NOTE: verify the response field names (expirationList / expirationDate) against a real
+    # get_option_expiration_chain response on the first live run — a wrong key silently yields
+    # an empty list and an empty expiry dropdown.
+    c = _client()
+    r = c.get_option_expiration_chain(ticker)
+    r.raise_for_status()
+    data = r.json()
+    out = []
+    for item in data.get("expirationList", []):
+        try:
+            out.append(dt.date.fromisoformat(item["expirationDate"]))
+        except (KeyError, ValueError):
+            continue
+    return sorted(set(out))
+
+
+def get_underlying(ticker: str) -> dict:
+    """Spot price, day change, and dividend info from the quote fundamental block.
+
+    NOTE: verify the fundamental field names (divAmount/divExDate/divYield) against a
+    real response the first time this runs; a wrong key silently yields 0 dividend.
+    """
+    c = _client()
+    r = c.get_quote(ticker)
+    r.raise_for_status()
+    payload = r.json().get(ticker, {})
+    quote = payload.get("quote", {})
+    fund = payload.get("fundamental", {})
+    spot = quote.get("lastPrice") or quote.get("mark") or quote.get("closePrice")
+    ex = fund.get("divExDate")
+    ex_date = None
+    if ex:
+        try:
+            ex_date = dt.date.fromisoformat(str(ex)[:10])
+        except ValueError:
+            ex_date = None
+    return {
+        "spot": float(spot) if spot is not None else None,
+        "net_change": quote.get("netChange"),
+        "div_amount": fund.get("divAmount") or 0.0,
+        "div_ex_date": ex_date,
+        "div_yield": fund.get("divYield"),
+    }
+
+
+def dividends_before(div_amount: float, div_ex_date, expiry: dt.date) -> float:
+    """D for the formulas: the dividend if its forward ex-date is in (today, expiry]."""
+    today = dt.date.today()
+    if div_ex_date and today < div_ex_date <= expiry:
+        return float(div_amount or 0.0)
+    return 0.0
+
+
+def get_chain(ticker: str, side: str, expiry: dt.date) -> pd.DataFrame:
+    from schwab.client import Client
+    c = _client()
+    ctype = Client.Options.ContractType.CALL if side == "call" else Client.Options.ContractType.PUT
+    r = c.get_option_chain(
+        ticker, contract_type=ctype,
+        from_date=expiry, to_date=expiry,
+        include_underlying_quote=True,
+    )
+    r.raise_for_status()
+    return flatten_chain(r.json(), side)
