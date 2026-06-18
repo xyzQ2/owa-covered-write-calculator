@@ -5,8 +5,8 @@ UI glue only: inputs -> schwab_data (I/O) -> calc (math) -> terminal-styled HTML
 import math
 import pathlib
 import datetime as dt
+import html as _html
 
-import pandas as pd
 import streamlit as st
 
 import schwab_data
@@ -42,10 +42,11 @@ def _fmt(x, pct=False, dp=2):
 # ---- Inputs -------------------------------------------------------------
 c1, c2, c3, c4, c5 = st.columns([2, 1, 2, 1, 1])
 ticker = c1.text_input("Security", value="IBM").strip().upper()
+ticker_esc = _html.escape(ticker)
 side = c2.radio("Side", ["call", "put"], horizontal=True,
                 format_func=lambda s: "Calls" if s == "call" else "Puts")
 compound = c4.toggle("Compound", value=False)
-c5.number_input("Interest %", value=7.5, step=0.25, key="interest")  # displayed for parity
+c5.number_input("Interest %", value=7.5, step=0.25, key="interest", disabled=True)
 
 if not ticker:
     st.stop()
@@ -53,16 +54,20 @@ if not ticker:
 try:
     exps = _expirations(ticker)
 except Exception as e:  # noqa: BLE001
-    st.markdown(f"<div class='owa-head owa-down'>Error loading {ticker}: {e}</div>",
+    st.markdown(f"<div class='owa-wrap'><div class='owa-head owa-down'>Error loading {ticker_esc}: {_html.escape(str(e))}</div></div>",
                 unsafe_allow_html=True)
     st.stop()
 
 if not exps:
-    st.markdown("<div class='owa-head owa-down'>No optionable expirations.</div>",
+    st.markdown("<div class='owa-wrap'><div class='owa-head owa-down'>No optionable expirations.</div></div>",
                 unsafe_allow_html=True)
     st.stop()
 
 default = schwab_data._next_monthly(exps)
+if default is None:
+    st.markdown("<div class='owa-wrap'><div class='owa-head owa-down'>No future expirations available.</div></div>",
+                unsafe_allow_html=True)
+    st.stop()
 expiry = c3.selectbox("Expiry", exps, index=exps.index(default) if default in exps else 0,
                       format_func=lambda d: d.strftime("%d-%b-%Y"))
 
@@ -70,13 +75,13 @@ expiry = c3.selectbox("Expiry", exps, index=exps.index(default) if default in ex
 u = _underlying(ticker)
 spot = u["spot"]
 if spot is None:
-    st.markdown("<div class='owa-head owa-down'>No underlying price.</div>",
+    st.markdown("<div class='owa-wrap'><div class='owa-head owa-down'>No underlying price.</div></div>",
                 unsafe_allow_html=True)
     st.stop()
 
 df = _chain(ticker, side, expiry)
 if df.empty:
-    st.markdown("<div class='owa-head owa-down'>No options for this expiry.</div>",
+    st.markdown("<div class='owa-wrap'><div class='owa-head owa-down'>No options for this expiry.</div></div>",
                 unsafe_allow_html=True)
     st.stop()
 
@@ -91,7 +96,7 @@ sidelbl = "Calls" if side == "call" else "Puts"
 div_txt = f"Div {u['div_amount']:.2f} ex {u['div_ex_date']:%m/%d/%y}" if u["div_ex_date"] else "Div —"
 st.markdown(
     f"<div class='owa-wrap'><div class='owa-head'>"
-    f"<span class='sym'>{ticker} US Equity</span> &nbsp; {spot:.2f} "
+    f"<span class='sym'>{ticker_esc} US Equity</span> &nbsp; {spot:.2f} "
     f"<span class='{cls}'>{nc:+.2f}</span> &nbsp;|&nbsp; {sidelbl} "
     f"&nbsp;|&nbsp; Exp {expiry:%d-%b-%y} &nbsp;|&nbsp; {days} days &nbsp;|&nbsp; {div_txt}"
     f"</div>", unsafe_allow_html=True)
@@ -103,9 +108,9 @@ head = ("<table class='owa'><tr>"
         "<th>Exer Smpl</th><th>Exer Ann</th></tr>")
 body = []
 for _, r in out.iterrows():
-    exc = " exercised" if bool(r["Exercised"]) else ""
+    exc = "exercised" if r["Exercised"] else ""
     body.append(
-        f"<tr class='{exc.strip()}'>"
+        f"<tr class='{exc}'>"
         f"<td class='strike'>{r['Strike']:.2f}</td>"
         f"<td>{_fmt(r['Bid'])}</td><td>{_fmt(r['Ask'])}</td>"
         f"<td class='price'>{_fmt(r['Price'])}</td>"
