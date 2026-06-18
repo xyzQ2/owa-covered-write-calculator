@@ -29,10 +29,11 @@ Price 270.49, Margin 100%, Interest 7.34%, Reinvest 3.67%, Tot@Exp dividend 1.69
 - **Visual**: full Bloomberg input panel + multi-level grouped table columns.
 - **Dividend model** (all confirmed): Schwab `divAmount` is the annual figure, per-payment =
   divAmount/frequency (default quarterly); ex-dates projected quarterly forward from Schwab's
-  next ex-date, included when in (trade-settle, expiration-settle]; **Tot@Exp** = Σ dividends
-  grown to expiration at the reinvest rate (feeds Cash-on-cash); **XIRR uses the raw dated
-  dividends** (their timing is valued by the IRR itself, not the reinvest rate). Dividend Amt,
-  ex-date, and reinvest rate are editable inputs pre-filled from Schwab.
+  next ex-date, included when in (trade-settle, expiration-settle]. **Cash-on-cash, Breakeven,
+  and Simple-mode Annual use the RAW dividend** (the displayed "Tot @ Exp" = raw total, 1.69 —
+  matches the screen). **The reinvest rate enters ONLY the XIRR**, where each dividend is a
+  dated inflow at its ex-date plus its reinvestment growth at exit. Dividend Amt, ex-date, and
+  reinvest rate are editable inputs pre-filled from Schwab.
 - The middle **Breakeven** column group is `[Target price │ if-called annual]`, replicated
   as-is (the screen's second Breakeven column equals the Exercised annual).
 
