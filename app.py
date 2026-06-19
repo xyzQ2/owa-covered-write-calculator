@@ -76,17 +76,18 @@ if spot is None:
 # ---- Row 2 inputs: Bloomberg calculator panel ----------------------------
 p1, p2, p3, p4 = st.columns(4)
 price = p1.number_input("Price", value=float(spot), step=0.01, format="%.2f")
-margin = p1.number_input("Margin %", value=100.0, step=1.0) / 100.0
-interest = p1.number_input("Interest %", value=7.34, step=0.01) / 100.0
-comm_share = p2.number_input("Comm / Share", value=0.0, step=0.01)
-comm_ctrt = p2.number_input("Comm / Contract", value=0.0, step=0.01)
+margin = p1.number_input("Margin %", value=100.0, step=1.0, format="%.2f") / 100.0
+interest = p1.number_input("Interest %", value=7.34, step=0.01, format="%.2f") / 100.0
+comm_share = p2.number_input("Comm / Share", value=0.0, step=0.01, format="%.2f")
+comm_ctrt = p2.number_input("Comm / Contract", value=0.0, step=0.01, format="%.2f")
 trade_date = p3.date_input("Trade", value=dt.date.today())
+div_ex = p3.date_input("Div Ex-Date", value=u.get("div_ex_date"))
 # expiration date is the selected option expiry
 compound = p4.toggle("Use Compound Interest (IRR)", value=False)
 reinvest = p4.number_input("Dividend Reinvest %", value=float(u.get("div_yield") or 0.0),
-                           step=0.01) / 100.0
-div_amt = p4.number_input("Dividend Amt", value=float(u.get("per_payment") or 0.0), step=0.01)
-div_ex = u.get("div_ex_date")
+                           step=0.01, format="%.2f",
+                           help="Return rate earned on dividends reinvested until expiration (e.g. money-market rate). Prefilled from dividend yield.") / 100.0
+div_amt = p4.number_input("Dividend Amt", value=float(u.get("per_payment") or 0.0), step=0.01, format="%.2f")
 
 # ---- Derived dates + dividend schedule -----------------------------------
 trade_settle = owa_dates.settlement_date(trade_date)
@@ -120,12 +121,12 @@ st.markdown(
     f"<span class='{cls}'>{nc:+.2f}</span> &nbsp;|&nbsp; {sidelbl} &nbsp;|&nbsp; "
     f"Trade {trade_settle:%d-%b-%y} &nbsp;|&nbsp; Exp {exp_settle:%d-%b-%y} &nbsp;|&nbsp; "
     f"{days} days &nbsp;|&nbsp; {'Compound (IRR)' if compound else 'Simple'} &nbsp;|&nbsp; {divline}"
-    f"</div>", unsafe_allow_html=True)
+    f"</div></div>", unsafe_allow_html=True)
 
 # ---- Multi-level table ---------------------------------------------------
 ann = "IRR" if compound else "Annual"
 head = (
-    "<table class='owa'>"
+    "<div class='owa-wrap'><table class='owa'>"
     "<tr class='grp'>"
     "<th class='spacer'></th><th class='spacer'></th><th class='spacer'></th>"
     "<th class='spacer'></th><th class='spacer'></th>"

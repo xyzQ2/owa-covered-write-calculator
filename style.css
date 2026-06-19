@@ -20,6 +20,3 @@ table.owa tr.grp th { color:#ff9900; border-bottom:1px solid #333; text-align:ce
 table.owa tr.grp th.spacer { border-bottom:none; }
 table.owa tr.sub th { color:#33ccff; border-bottom:1px solid #555; }
 table.owa td.div, table.owa th.div { color:#ffcc66; }
-.owa-panel { background:#000; color:#ff9900; font-family:Menlo,Consolas,monospace;
-  font-size:12px; padding:6px 10px; border-bottom:1px solid #333; }
-.owa-panel .lbl { color:#33ccff; } .owa-panel .val { color:#ffd400; }
