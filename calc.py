@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import math
 
-import pandas as pd
 import finance
 
 
@@ -77,6 +76,9 @@ def compute(df, *, spot, side, days, trade_settle, exp_settle,
     BreakevenAnnual, ExercisedCoC, ExercisedAnnual, Exercised. *CoC = cash-on-cash simple
     period return; *Annual = simple-annualized (compound=False) or XIRR (compound=True);
     BreakevenAnnual = ExercisedAnnual (per the screen).
+
+    days must equal days_between_settlements(trade_settle, exp_settle); used for both
+    annualization and interest accrual so they stay consistent with finance.covered_write_cashflows.
     """
     S = _num(spot)
     m = _num(margin)
@@ -103,10 +105,9 @@ def compute(df, *, spot, side, days, trade_settle, exp_settle,
         basis = S if side == "call" else K          # underlying value financed
         equity = m * basis - P + c
         loan = (1.0 - m) * basis
-        days_i = (exp_settle - trade_settle).days
-        interest_cost = loan * i * days_i / 365.0
+        interest_cost = loan * i * max(int(days), 1) / 365.0
         rec["Equity"] = equity
-        if equity <= 0:
+        if equity <= 0 or math.isnan(equity):
             rows.append(rec)
             continue
 

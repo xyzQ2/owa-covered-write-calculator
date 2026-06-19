@@ -114,8 +114,8 @@ def _parse_underlying(ticker: str, data: dict) -> dict:
         except ValueError:
             ex_date = None
     div_amount = fund.get("divAmount") or 0.0
-    div_freq = fund.get("divFreq") or 4          # NOTE: verify field name live; default quarterly
-    per_payment = (div_amount / div_freq) if div_freq else 0.0
+    div_freq = fund.get("divFreq") or 4          # default quarterly if missing/zero (field verified live 2026-06)
+    per_payment = div_amount / div_freq           # div_freq is >= 1 by the 'or 4' above
     return {
         "spot": float(spot) if spot is not None else None,
         "net_change": quote.get("netChange"),

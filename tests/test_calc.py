@@ -1,3 +1,4 @@
+import datetime as dt
 import math
 
 import pandas as pd
@@ -57,8 +58,6 @@ def test_annualize_compound_negative_base_falls_back_to_simple():
     r = -1.5
     assert calc.annualize(r, days=73, compound=True) == calc.annualize(r, days=73, compound=False)
 
-
-import datetime as dt
 
 # Screenshot oracle: IBM, Trade-settle 17-Jun-2026, Exp-settle 21-Sep-2026, days=96,
 # S=270.49, one dividend ex 10-Aug-2026 amount 1.69, reinvest 3.67%, margin 100%, comm 0.
@@ -149,3 +148,42 @@ def test_time_value_nan_spot_propagates():
 
 def test_time_value_nan_price_propagates():
     assert math.isnan(calc.time_value(price=float('nan'), spot=100.0, strike=95.0, side='call'))
+
+
+def _put_chain():
+    # spot=270.49; Strike=280 is ITM (S<K), Strike=260 is OTM (S>K)
+    return pd.DataFrame([
+        {"Strike": 260.0, "Bid": 3.40, "Ask": 3.60, "Mark": 3.50, "Last": 3.45},
+        {"Strike": 280.0, "Bid": 11.20, "Ask": 11.60, "Mark": 11.40, "Last": 11.30},
+    ])
+
+
+def _compute_puts():
+    return calc.compute(
+        _put_chain(), spot=270.49, side="put", days=96,
+        trade_settle=TS, exp_settle=ES,
+        div_raw=DIVRAW, div_schedule=DIVSCHED, reinvest=0.0367,
+        margin=1.0, interest=0.0734, commission=0.0, compound=False)
+
+
+def test_put_exercised_flag_itm_and_otm():
+    out = _compute_puts()
+    itm = out.loc[out["Strike"] == 280.0].iloc[0]
+    otm = out.loc[out["Strike"] == 260.0].iloc[0]
+    assert bool(itm["Exercised"]) is True    # S < K -> ITM put
+    assert bool(otm["Exercised"]) is False   # S > K -> OTM put
+
+
+def test_put_exercised_coc_equals_standstill_coc():
+    # puts: std_income == exr_income (both = tv - interest_cost) so CoC must match
+    out = _compute_puts()
+    for _, row in out.iterrows():
+        assert round(row["ExercisedCoC"], 10) == round(row["StandstillCoC"], 10)
+
+
+def test_put_breakeven():
+    out = _compute_puts()
+    itm = out.loc[out["Strike"] == 280.0].iloc[0]
+    otm = out.loc[out["Strike"] == 260.0].iloc[0]
+    assert round(itm["Breakeven"], 2) == round(280.0 - itm["Price"], 2)
+    assert round(otm["Breakeven"], 2) == round(260.0 - otm["Price"], 2)
