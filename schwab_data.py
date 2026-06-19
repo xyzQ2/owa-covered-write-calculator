@@ -139,14 +139,6 @@ def get_underlying(ticker: str) -> dict:
     return _parse_underlying(ticker, r.json())
 
 
-def dividends_before(div_amount: float, div_ex_date, expiry: dt.date) -> float:
-    """D for the formulas: the dividend if its forward ex-date is in (today, expiry]."""
-    today = dt.date.today()
-    if div_ex_date and today < div_ex_date <= expiry:
-        return float(div_amount or 0.0)
-    return 0.0
-
-
 def get_chain(ticker: str, side: str, expiry: dt.date) -> pd.DataFrame:
     from schwab.client import Client
     c = _client()
