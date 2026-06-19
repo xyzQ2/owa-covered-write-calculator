@@ -15,7 +15,8 @@ def xirr(cashflows: list[tuple[dt.date, float]],
     """Annualized IRR solving sum(cf / (1+r)^(days/365)) = 0 via bisection.
 
     Returns NaN if there is no sign change over [lo, hi] (no bracketed root) or the
-    inputs are degenerate.
+    inputs are degenerate — for covered-write cashflows this means the realized loss
+    exceeds ~99.99% of equity (IRR < lo) or all cashflows share a sign.
     """
     if not cashflows:
         return math.nan
@@ -55,6 +56,8 @@ def covered_write_cashflows(equity: float, loan: float, interest_rate: float,
     terminal = proceeds - loan - accrued_interest
     flows = [(trade_settle, -equity)]
     for ex_date, amount in dividends:
+        if ex_date < trade_settle or ex_date > exp_settle:
+            continue  # dividend not received within the holding window; ignore defensively
         flows.append((ex_date, amount))
         terminal += amount * ((1.0 + reinvest_rate) ** ((exp_settle - ex_date).days / 365.0) - 1.0)
     flows.append((exp_settle, terminal))

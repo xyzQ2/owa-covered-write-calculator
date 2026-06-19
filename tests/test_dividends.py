@@ -35,6 +35,14 @@ def test_no_dividend_data_returns_empty():
                                       dt.date(2026, 1, 1), dt.date(2026, 12, 31)) == []
 
 
+def test_project_schedule_non_positive_frequency_returns_empty():
+    # frequency <= 0 must return [] (I-3 guard)
+    assert dividends.project_schedule(dt.date(2026, 8, 10), 1.0, -4,
+                                      dt.date(2026, 1, 1), dt.date(2026, 12, 31)) == []
+    assert dividends.project_schedule(dt.date(2026, 8, 10), 1.0, 0,
+                                      dt.date(2026, 1, 1), dt.date(2026, 12, 31)) == []
+
+
 def test_raw_total():
-    assert dividends.raw_total([(dt.date(2026, 8, 10), 1.69), (dt.date(2026, 11, 10), 1.69)]) == 3.38
+    assert abs(dividends.raw_total([(dt.date(2026, 8, 10), 1.69), (dt.date(2026, 11, 10), 1.69)]) - 3.38) < 1e-9
     assert dividends.raw_total([]) == 0.0

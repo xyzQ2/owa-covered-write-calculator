@@ -26,6 +26,8 @@ def test_xirr_deeply_negative_still_solves():
     cfs = [(dt.date(2026, 1, 1), -100.0), (dt.date(2026, 7, 1), 10.0)]
     r = finance.xirr(cfs)
     assert not math.isnan(r) and r < 0
+    expected = (10 / 100) ** (365 / (dt.date(2026, 7, 1) - dt.date(2026, 1, 1)).days) - 1
+    assert abs(r - expected) < 0.01
 
 
 def test_covered_write_cashflows_unlevered_no_div():
@@ -52,6 +54,38 @@ def test_covered_write_cashflows_dividend_dated_plus_reinvest_growth():
     growth = 1.69 * ((1.0367) ** ((dt.date(2026, 9, 21) - dt.date(2026, 8, 10)).days / 365) - 1)
     terminal = [cf for d, cf in flows if d == dt.date(2026, 9, 21)][0]
     assert abs(terminal - (195.0 + growth)) < 1e-9
+
+
+def test_covered_write_cashflows_dividend_after_exp_settle_is_ignored():
+    # A dividend dated after exp_settle must be silently dropped.
+    trade_settle = dt.date(2026, 6, 17)
+    exp_settle = dt.date(2026, 9, 21)
+    proceeds = 195.0
+    late_div = dt.date(2026, 11, 10)  # after exp_settle
+    flows = finance.covered_write_cashflows(
+        equity=193.19, loan=0.0, interest_rate=0.0, dividends=[(late_div, 1.69)],
+        reinvest_rate=0.0367, trade_settle=trade_settle,
+        exp_settle=exp_settle, proceeds=proceeds)
+    # terminal must equal proceeds (no reinvest growth added for the ignored dividend)
+    terminal = [cf for d, cf in flows if d == exp_settle][0]
+    assert abs(terminal - proceeds) < 1e-9
+    # the late ex-date must not appear in flows
+    assert late_div not in [d for d, _ in flows]
+
+
+def test_covered_write_cashflows_dividend_before_trade_settle_is_ignored():
+    # A dividend dated before trade_settle must be silently dropped.
+    trade_settle = dt.date(2026, 6, 17)
+    exp_settle = dt.date(2026, 9, 21)
+    proceeds = 195.0
+    early_div = dt.date(2026, 5, 10)  # before trade_settle
+    flows = finance.covered_write_cashflows(
+        equity=193.19, loan=0.0, interest_rate=0.0, dividends=[(early_div, 1.69)],
+        reinvest_rate=0.0367, trade_settle=trade_settle,
+        exp_settle=exp_settle, proceeds=proceeds)
+    terminal = [cf for d, cf in flows if d == exp_settle][0]
+    assert abs(terminal - proceeds) < 1e-9
+    assert early_div not in [d for d, _ in flows]
 
 
 def test_covered_write_cashflows_loan_and_interest():
