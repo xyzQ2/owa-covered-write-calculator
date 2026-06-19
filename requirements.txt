@@ -10,3 +10,4 @@ pytest>=8.0
 # prompt_toolkit). The sys.path shim in schwab_data.py only falls back to the vendored
 # checkout when schwab isn't already importable, so the pip package always wins.
 schwab-py>=1.5.1
+holidays>=0.50
