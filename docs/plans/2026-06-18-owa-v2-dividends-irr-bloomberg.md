@@ -362,9 +362,11 @@ def test_project_single_quarterly_dividend_in_window():
 
 
 def test_half_open_window_boundaries():
-    # ex-date == window_start is EXCLUDED; == window_end is INCLUDED
+    # ex-date == window_start is EXCLUDED; == window_end is INCLUDED.
+    # window_end is before the next quarterly step (Sep 17) so the boundary date is the only
+    # candidate, isolating the lower-bound exclusion (forward projection is tested elsewhere).
     excluded = dividends.project_schedule(dt.date(2026, 6, 17), 1.0, 4,
-                                          dt.date(2026, 6, 17), dt.date(2026, 9, 21))
+                                          dt.date(2026, 6, 17), dt.date(2026, 9, 10))
     assert excluded == []
     included = dividends.project_schedule(dt.date(2026, 9, 21), 1.0, 4,
                                           dt.date(2026, 6, 17), dt.date(2026, 9, 21))
