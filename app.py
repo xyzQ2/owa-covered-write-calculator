@@ -96,6 +96,10 @@ days = max(owa_dates.days_between_settlements(trade_date, expiry), 1)
 sched = dividends.project_schedule(div_ex, div_amt, u.get("div_freq") or 4,
                                    trade_settle, exp_settle)
 div_raw = dividends.raw_total(sched)
+# Display the ex-date the math actually counts (first in-window scheduled payment),
+# not the raw Schwab prefill (which may be a past date). Calls only — puts ignore dividends.
+show_div = side == "call" and bool(sched)
+disp_ex = sched[0][0] if sched else None
 commission = comm_share + comm_ctrt / 100.0
 
 # ---- Data + math ---------------------------------------------------------
@@ -111,10 +115,10 @@ out = calc.compute(df, spot=price, side=side, days=days,
 nc = u.get("net_change") or 0.0
 cls = "owa-up" if nc >= 0 else "owa-down"
 sidelbl = "Calls" if side == "call" else "Puts"
-divline = (f"<span class='lbl'>Div Ex</span> <span class='val'>{div_ex:%m/%d/%y}</span> "
+divline = (f"<span class='lbl'>Div Ex</span> <span class='val'>{disp_ex:%m/%d/%y}</span> "
            f"<span class='lbl'>Amt</span> <span class='val'>{div_amt:.2f}</span> "
            f"<span class='lbl'>Tot@Exp</span> <span class='val'>{div_raw:.2f}</span>"
-           ) if div_ex else "<span class='lbl'>Div</span> —"
+           ) if show_div else "<span class='lbl'>Div</span> —"
 st.markdown(
     f"<div class='owa-wrap'><div class='owa-head'>"
     f"<span class='sym'>{ticker_esc} US Equity</span> &nbsp; {price:.2f} "
@@ -137,8 +141,8 @@ head = (
     f"<th>CoC</th><th>{ann}</th><th>Target</th><th>{ann}</th><th>CoC</th><th>{ann}</th>"
     "<th class='div'>Ex-Date</th><th class='div'>Amt</th></tr>")
 
-div_cell_date = f"{div_ex:%m/%d/%y}" if div_ex else "—"
-div_cell_amt = f"{div_amt:.2f}" if div_ex else "—"
+div_cell_date = f"{disp_ex:%m/%d/%y}" if show_div else "—"
+div_cell_amt = f"{div_amt:.2f}" if show_div else "—"
 body = []
 for idx, (_, r) in enumerate(out.iterrows()):
     exc = "exercised" if r["Exercised"] else ""

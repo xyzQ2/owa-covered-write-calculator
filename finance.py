@@ -57,7 +57,7 @@ def covered_write_cashflows(equity: float, loan: float, interest_rate: float,
     flows = [(trade_settle, -equity)]
     for ex_date, amount in dividends:
         if ex_date < trade_settle or ex_date > exp_settle:
-            continue  # dividend not received within the holding window; ignore defensively
+            continue  # defensive: closed-low boundary intentionally differs from dividends.project_schedule's half-open (start, end]; calc passes an already-filtered schedule so this never trims a valid div
         flows.append((ex_date, amount))
         terminal += amount * ((1.0 + reinvest_rate) ** ((exp_settle - ex_date).days / 365.0) - 1.0)
     flows.append((exp_settle, terminal))
