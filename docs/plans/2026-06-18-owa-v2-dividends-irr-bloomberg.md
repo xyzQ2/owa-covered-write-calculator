@@ -462,7 +462,7 @@ git -C /Users/qboy/Downloads/hft/owa commit -m "feat(dividends): forward-only sc
 ### Task 6: `calc.py` — v2 `compute` (calls verified vs screenshot)
 
 **Files:**
-- Modify: `calc.py` (keep `_num`, `write_price`, `_intrinsic`, `time_value`; replace `annualize` usage and `compute`)
+- Modify: `calc.py` (keep `_num`, `write_price`, `_intrinsic`, `time_value`, **and `annualize`**; stop calling `annualize` from `compute` — the v2 inlines `_annual_simple` — and replace `compute`)
 - Modify: `tests/test_calc.py` (replace the v1 `compute` tests with v2; keep write_price/time_value tests)
 
 The v2 `compute` supersedes v1's. Keep the existing pure helpers (`_num`, `write_price`,
@@ -583,7 +583,8 @@ import math
 import pandas as pd
 import finance
 ```
-Replace the v1 `compute` (and remove the now-unused `annualize` if nothing else calls it; the new code inlines simple annualization) with:
+Replace the v1 `compute` (leave `annualize` defined — the retained `test_annualize_*` tests
+call it; the v2 code inlines its own `_annual_simple`) with:
 ```python
 def _annual_simple(simple: float, days: int) -> float:
     return simple * (365.0 / max(int(days), 1))
