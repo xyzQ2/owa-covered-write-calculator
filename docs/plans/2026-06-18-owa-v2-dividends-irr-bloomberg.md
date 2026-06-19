@@ -50,10 +50,10 @@ git -C /Users/qboy/Downloads/hft/owa commit -m "chore: add holidays dependency f
 
 ---
 
-### Task 2: `dates.py` — T+1 settlement and days-between
+### Task 2: `owa_dates.py` — T+1 settlement and days-between
 
 **Files:**
-- Create: `dates.py`
+- Create: `owa_dates.py`  (named `owa_dates`, NOT `dates`, to avoid shadowing stdlib `datetime` ergonomics)
 - Test: `tests/test_dates.py`
 
 - [ ] **Step 1: Write the failing test**
@@ -125,7 +125,14 @@ def days_between_settlements(trade_date: dt.date, expiry_date: dt.date) -> int:
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_dates.py -q`
-Expected: PASS (3 passed). If `holidays.NYSE()` is unavailable in the installed version, fall back to `holidays.financial_holidays("NYSE")`; keep the rest unchanged.
+Expected: PASS (3 passed).
+
+**Before relying on the calendar, confirm one constructor resolves** at the installed version:
+`/Users/qboy/Downloads/hft/owa/.venv/bin/python -c "import holidays; print(bool(holidays.NYSE()))"`.
+If `holidays.NYSE()` raises, change `_CAL = holidays.NYSE()` to
+`_CAL = holidays.financial_holidays("NYSE")` and re-run. (The 96-day oracle is independent of the
+calendar choice — 17-Jun and 21-Sep are neither weekends nor holidays — so only the import must
+resolve; correctness of the result is not at risk.)
 
 - [ ] **Step 5: Commit**
 
@@ -459,8 +466,10 @@ git -C /Users/qboy/Downloads/hft/owa commit -m "feat(dividends): forward-only sc
 - Modify: `tests/test_calc.py` (replace the v1 `compute` tests with v2; keep write_price/time_value tests)
 
 The v2 `compute` supersedes v1's. Keep the existing pure helpers (`_num`, `write_price`,
-`time_value`, `_intrinsic`) and their tests unchanged. Remove the v1 `compute` and its tests
-(the `annualize` helper may stay if still used by the new code, else remove it).
+`time_value`, `_intrinsic`, **and `annualize`**) and their tests unchanged. Remove ONLY the v1
+`compute` and its `compute`-specific tests. **Do NOT delete `annualize`** — the retained
+`test_annualize_*` tests in `tests/test_calc.py` still call it directly, so removing it breaks
+them. (The v2 `compute` inlines its own `_annual_simple`; `annualize` simply stays alongside.)
 
 **Put-side note (documented extension, screenshot is calls-only):** for `side="put"`
 (cash-secured put write) use `equity = m·K − P + c`, `loan = (1−m)·K`, no dividend credit
@@ -549,14 +558,16 @@ def test_standstill_coc_consistent_with_standstill_irr_itm():
     assert not math.isnan(r["StandstillAnnual"]) and r["StandstillAnnual"] > 0
 
 
-def test_margin_below_100_interest_reduces_coc():
-    full = _compute_calls(margin=1.0)
-    lev = _compute_calls(margin=0.5)
-    f = full.loc[full["Strike"] == 290.0].iloc[0]
+def test_margin_below_100_interest_reduces_income():
+    lev = _compute_calls(margin=0.5, interest=0.0734)
+    lev0 = _compute_calls(margin=0.5, interest=0.0)
     l = lev.loc[lev["Strike"] == 290.0].iloc[0]
-    # leverage raises CoC magnitude but interest cost is now non-zero; assert interest bit:
-    # at m=1.0 interest cost is 0; at m=0.5 a positive interest cost is subtracted from income
-    assert l["Equity"] < f["Equity"]            # less equity at risk
+    l0 = lev0.loc[lev0["Strike"] == 290.0].iloc[0]
+    full = _compute_calls(margin=1.0)
+    f = full.loc[full["Strike"] == 290.0].iloc[0]
+    assert l["Equity"] < f["Equity"]            # less equity at risk under leverage
+    # with a non-zero margin loan, a positive interest cost lowers CoC vs zero-interest
+    assert l["StandstillCoC"] < l0["StandstillCoC"]
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -715,7 +726,9 @@ Expected: FAIL (`_parse_underlying` not defined / no `div_freq`).
 - [ ] **Step 3: Write minimal implementation**
 
 In `schwab_data.py`, refactor `get_underlying` to delegate to a pure parser and add the new
-fields:
+fields. Also **delete the now-unused v1 `dividends_before(...)` helper** — v2 computes the
+dividend schedule via `dividends.project_schedule` and no longer calls it (confirm with
+`grep -rn dividends_before .` showing no remaining callers before removing).
 ```python
 def _parse_underlying(ticker: str, data: dict) -> dict:
     payload = data.get(ticker) or data.get(ticker.upper())
@@ -947,7 +960,7 @@ divline = (f"<span class='lbl'>Div Ex</span> <span class='val'>{div_ex:%m/%d/%y}
            ) if div_ex else "<span class='lbl'>Div</span> —"
 st.markdown(
     f"<div class='owa-wrap'><div class='owa-head'>"
-    f"<span class='sym'>{ticker_esc} US Equity</span> &nbsp; {spot:.2f} "
+    f"<span class='sym'>{ticker_esc} US Equity</span> &nbsp; {price:.2f} "
     f"<span class='{cls}'>{nc:+.2f}</span> &nbsp;|&nbsp; {sidelbl} &nbsp;|&nbsp; "
     f"Trade {trade_settle:%d-%b-%y} &nbsp;|&nbsp; Exp {exp_settle:%d-%b-%y} &nbsp;|&nbsp; "
     f"{days} days &nbsp;|&nbsp; {'Compound (IRR)' if compound else 'Simple'} &nbsp;|&nbsp; {divline}"
