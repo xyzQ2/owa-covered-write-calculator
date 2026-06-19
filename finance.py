@@ -37,3 +37,25 @@ def xirr(cashflows: list[tuple[dt.date, float]],
         else:
             lo, f_lo = mid, f_mid
     return (lo + hi) / 2.0
+
+
+def covered_write_cashflows(equity: float, loan: float, interest_rate: float,
+                            dividends: list[tuple[dt.date, float]], reinvest_rate: float,
+                            trade_settle: dt.date, exp_settle: dt.date,
+                            proceeds: float) -> list[tuple[dt.date, float]]:
+    """Dated cash flows for a leveraged covered write (per share).
+
+    -equity at trade_settle (premium and borrowed amount are already netted into equity);
+    +amount at each dividend ex-date; the reinvestment growth of each dividend credited at
+    exit; +(proceeds - loan - accruedInterest) at exp_settle. At loan=0 the loan/interest
+    terms vanish.
+    """
+    days = (exp_settle - trade_settle).days
+    accrued_interest = loan * interest_rate * days / 365.0
+    terminal = proceeds - loan - accrued_interest
+    flows = [(trade_settle, -equity)]
+    for ex_date, amount in dividends:
+        flows.append((ex_date, amount))
+        terminal += amount * ((1.0 + reinvest_rate) ** ((exp_settle - ex_date).days / 365.0) - 1.0)
+    flows.append((exp_settle, terminal))
+    return flows
