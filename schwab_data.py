@@ -98,21 +98,14 @@ def list_expirations(ticker: str) -> list[dt.date]:
     return sorted(set(out))
 
 
-def get_underlying(ticker: str) -> dict:
-    """Spot price, day change, and dividend info from the quote fundamental block.
-
-    Fundamental field names (divAmount/divExDate/divYield) verified live against Schwab 2026-06.
-    """
-    c = _client()
-    r = c.get_quote(ticker)
-    r.raise_for_status()
-    data = r.json()
+def _parse_underlying(ticker: str, data: dict) -> dict:
     payload = data.get(ticker) or data.get(ticker.upper())
     if payload is None:
         raise KeyError(f"ticker {ticker!r} not found in quote response; got keys: {list(data)}")
     quote = payload.get("quote", {})
     fund = payload.get("fundamental", {})
-    spot = next((quote.get(k) for k in ("lastPrice", "mark", "closePrice") if quote.get(k) is not None), None)
+    spot = next((quote.get(k) for k in ("lastPrice", "mark", "closePrice")
+                 if quote.get(k) is not None), None)
     ex = fund.get("divExDate")
     ex_date = None
     if ex:
@@ -120,13 +113,30 @@ def get_underlying(ticker: str) -> dict:
             ex_date = dt.date.fromisoformat(str(ex)[:10])
         except ValueError:
             ex_date = None
+    div_amount = fund.get("divAmount") or 0.0
+    div_freq = fund.get("divFreq") or 4          # NOTE: verify field name live; default quarterly
+    per_payment = (div_amount / div_freq) if div_freq else 0.0
     return {
         "spot": float(spot) if spot is not None else None,
         "net_change": quote.get("netChange"),
-        "div_amount": fund.get("divAmount") or 0.0,
+        "div_amount": div_amount,
+        "div_freq": div_freq,
+        "per_payment": per_payment,
         "div_ex_date": ex_date,
         "div_yield": fund.get("divYield"),
     }
+
+
+def get_underlying(ticker: str) -> dict:
+    """Spot, day change, and dividend info (amount, frequency, per-payment, next ex-date).
+
+    Dividend field names (divAmount/divExDate/divYield) verified live 2026-06; divFreq is the
+    one unconfirmed field — verify on first live run, default quarterly (4).
+    """
+    c = _client()
+    r = c.get_quote(ticker)
+    r.raise_for_status()
+    return _parse_underlying(ticker, r.json())
 
 
 def dividends_before(div_amount: float, div_ex_date, expiry: dt.date) -> float:
