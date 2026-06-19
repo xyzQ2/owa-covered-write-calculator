@@ -2,6 +2,9 @@
 
 Streamlit clone of the Bloomberg Covered Option Write Calculator, backed by the Schwab API.
 
+> **Proprietary — All Rights Reserved.** This is private, closed-source software. No license
+> to use, copy, modify, or distribute is granted. See [`LICENSE`](LICENSE).
+
 ## Setup
 1. `python3 -m venv .venv && source .venv/bin/activate`
 2. `pip install -r requirements.txt`
