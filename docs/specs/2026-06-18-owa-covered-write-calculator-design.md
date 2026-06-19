@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-18
 **Status:** Approved (pending spec review)
-**Location:** `/Users/qboy/Downloads/hft/owa/`
+**Location:** `~/Downloads/hft/owa/`
 
 ## Purpose
 
@@ -26,7 +26,7 @@ Reference: Bloomberg OWA screenshot (IBM US Equity, Calls, Exp 18-Sep-2026).
   `python-dotenv`), seeded from the existing `config.py` values, keeping `owa/`
   self-contained and the secrets out of any git repo. Keys: `api_key`, `app_secret`,
   `token_path`. `token_path` points at the **shared** token file
-  `/Users/qboy/ibhft/token.json` (already gitignored there) — no separate token for `owa/`.
+  `~/ibhft/token.json` (already gitignored there) — no separate token for `owa/`.
   An `.env.example` (no secrets) is committed to document the required keys. Rationale:
   importing the parent `config.py` would couple `owa/` to `Downloads/hft`'s path via a
   `sys.path` hack; a local gitignored `.env` mirrors the convention already used by the

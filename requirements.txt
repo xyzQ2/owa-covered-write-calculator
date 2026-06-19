@@ -3,7 +3,7 @@ pandas>=2.0
 python-dotenv>=1.0
 pytest>=8.0
 # schwab-py 1.5.x is REQUIRED: the shared token.json (written by the ibhft project's
-# schwab-py 1.5.1, at /Users/qboy/ibhft/token.json) uses the newer
+# schwab-py 1.5.1, at ~/ibhft/token.json) uses the newer
 # {"creation_timestamp":..,"token":{..}} wrapper that the vendored alpha in
 # ../api-schwab-py (0.0.0a29) cannot parse (KeyError: access_token at first API call).
 # This pulls schwab-py's runtime deps (authlib, httpx, python-dateutil, websockets,

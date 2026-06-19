@@ -9,7 +9,7 @@
 **Tech Stack:** Python 3, Streamlit, schwab-py 1.5.1, pandas, `holidays`, python-dotenv, pytest.
 
 **Spec:** `docs/specs/2026-06-18-owa-v2-dividends-irr-bloomberg-design.md`
-**Working dir for all paths:** `/Users/qboy/Downloads/hft/owa/`. Run git via `git -C /Users/qboy/Downloads/hft/owa`; venv python `/Users/qboy/Downloads/hft/owa/.venv/bin/python`; run pytest from the repo dir so top-level modules import.
+**Working dir for all paths:** `~/Downloads/hft/owa/`. Run git via `git -C ~/Downloads/hft/owa`; venv python `~/Downloads/hft/owa/.venv/bin/python`; run pytest from the repo dir so top-level modules import.
 
 **Verified constants (from the screenshot, used as test oracles):** S=270.49, Trade 16-Jun-2026 → settle 17-Jun, Exp 18-Sep-2026 → settle 21-Sep, days=96, dividend ex 10-Aug-2026 amount 1.69, reinvest 3.67%. At Margin 100%/commission 0:
 
@@ -38,14 +38,14 @@ holidays>=0.50
 
 - [ ] **Step 2: Install and verify**
 
-Run: `/Users/qboy/Downloads/hft/owa/.venv/bin/pip install -r requirements.txt -q && /Users/qboy/Downloads/hft/owa/.venv/bin/python -c "import holidays; print('holidays', holidays.__version__)"`
+Run: `~/Downloads/hft/owa/.venv/bin/pip install -r requirements.txt -q && ~/Downloads/hft/owa/.venv/bin/python -c "import holidays; print('holidays', holidays.__version__)"`
 Expected: prints a holidays version, no error.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git -C /Users/qboy/Downloads/hft/owa add requirements.txt
-git -C /Users/qboy/Downloads/hft/owa commit -m "chore: add holidays dependency for settlement dates"
+git -C ~/Downloads/hft/owa add requirements.txt
+git -C ~/Downloads/hft/owa commit -m "chore: add holidays dependency for settlement dates"
 ```
 
 ---
@@ -83,7 +83,7 @@ Note: the module is named `owa_dates` (not `dates`) to avoid shadowing any stdli
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_dates.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_dates.py -q`
 Expected: FAIL (`ModuleNotFoundError: owa_dates`).
 
 - [ ] **Step 3: Write minimal implementation**
@@ -124,11 +124,11 @@ def days_between_settlements(trade_date: dt.date, expiry_date: dt.date) -> int:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_dates.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_dates.py -q`
 Expected: PASS (3 passed).
 
 **Before relying on the calendar, confirm one constructor resolves** at the installed version:
-`/Users/qboy/Downloads/hft/owa/.venv/bin/python -c "import holidays; print(bool(holidays.NYSE()))"`.
+`~/Downloads/hft/owa/.venv/bin/python -c "import holidays; print(bool(holidays.NYSE()))"`.
 If `holidays.NYSE()` raises, change `_CAL = holidays.NYSE()` to
 `_CAL = holidays.financial_holidays("NYSE")` and re-run. (The 96-day oracle is independent of the
 calendar choice — 17-Jun and 21-Sep are neither weekends nor holidays — so only the import must
@@ -137,8 +137,8 @@ resolve; correctness of the result is not at risk.)
 - [ ] **Step 5: Commit**
 
 ```bash
-git -C /Users/qboy/Downloads/hft/owa add owa_dates.py tests/test_dates.py
-git -C /Users/qboy/Downloads/hft/owa commit -m "feat(dates): T+1 settlement and days-between-settlements"
+git -C ~/Downloads/hft/owa add owa_dates.py tests/test_dates.py
+git -C ~/Downloads/hft/owa commit -m "feat(dates): T+1 settlement and days-between-settlements"
 ```
 
 ---
@@ -185,7 +185,7 @@ def test_xirr_deeply_negative_still_solves():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_finance.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_finance.py -q`
 Expected: FAIL (`AttributeError: module 'finance' has no attribute 'xirr'`).
 
 - [ ] **Step 3: Write minimal implementation**
@@ -235,14 +235,14 @@ def xirr(cashflows: list[tuple[dt.date, float]],
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_finance.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_finance.py -q`
 Expected: PASS (4 passed).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git -C /Users/qboy/Downloads/hft/owa add finance.py tests/test_finance.py
-git -C /Users/qboy/Downloads/hft/owa commit -m "feat(finance): bisection XIRR solver"
+git -C ~/Downloads/hft/owa add finance.py tests/test_finance.py
+git -C ~/Downloads/hft/owa commit -m "feat(finance): bisection XIRR solver"
 ```
 
 ---
@@ -297,7 +297,7 @@ def test_covered_write_cashflows_loan_and_interest():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_finance.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_finance.py -q`
 Expected: FAIL (`covered_write_cashflows` not defined).
 
 - [ ] **Step 3: Write minimal implementation**
@@ -328,14 +328,14 @@ def covered_write_cashflows(equity: float, loan: float, interest_rate: float,
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_finance.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_finance.py -q`
 Expected: PASS (7 passed total).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git -C /Users/qboy/Downloads/hft/owa add finance.py tests/test_finance.py
-git -C /Users/qboy/Downloads/hft/owa commit -m "feat(finance): leveraged covered-write cashflow builder"
+git -C ~/Downloads/hft/owa add finance.py tests/test_finance.py
+git -C ~/Downloads/hft/owa commit -m "feat(finance): leveraged covered-write cashflow builder"
 ```
 
 ---
@@ -394,7 +394,7 @@ def test_raw_total():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_dividends.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_dividends.py -q`
 Expected: FAIL (`ModuleNotFoundError: dividends`).
 
 - [ ] **Step 3: Write minimal implementation**
@@ -447,14 +447,14 @@ def raw_total(schedule) -> float:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_dividends.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_dividends.py -q`
 Expected: PASS (5 passed).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git -C /Users/qboy/Downloads/hft/owa add dividends.py tests/test_dividends.py
-git -C /Users/qboy/Downloads/hft/owa commit -m "feat(dividends): forward-only schedule projection + raw_total"
+git -C ~/Downloads/hft/owa add dividends.py tests/test_dividends.py
+git -C ~/Downloads/hft/owa commit -m "feat(dividends): forward-only schedule projection + raw_total"
 ```
 
 ---
@@ -574,7 +574,7 @@ def test_margin_below_100_interest_reduces_income():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_calc.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_calc.py -q`
 Expected: FAIL (v2 `compute` signature/columns not present).
 
 - [ ] **Step 3: Write minimal implementation**
@@ -673,14 +673,14 @@ def compute(df, *, spot, side, days, trade_settle, exp_settle,
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_calc.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_calc.py -q`
 Expected: PASS (write_price/time_value tests + the new v2 compute tests).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git -C /Users/qboy/Downloads/hft/owa add calc.py tests/test_calc.py
-git -C /Users/qboy/Downloads/hft/owa commit -m "feat(calc): v2 compute — leverage, dividends, XIRR, screenshot-verified"
+git -C ~/Downloads/hft/owa add calc.py tests/test_calc.py
+git -C ~/Downloads/hft/owa commit -m "feat(calc): v2 compute — leverage, dividends, XIRR, screenshot-verified"
 ```
 
 ---
@@ -723,7 +723,7 @@ def test_parse_underlying_defaults_quarterly_when_freq_missing():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_underlying_div.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_underlying_div.py -q`
 Expected: FAIL (`_parse_underlying` not defined / no `div_freq`).
 
 - [ ] **Step 3: Write minimal implementation**
@@ -776,14 +776,14 @@ def get_underlying(ticker: str) -> dict:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_underlying_div.py -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest tests/test_underlying_div.py -q`
 Expected: PASS (2 passed).
 
 - [ ] **Step 5: Live field-name verification (manual, non-blocking)**
 
 Run:
 ```bash
-cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -c "
+cd ~/Downloads/hft/owa && .venv/bin/python -c "
 import schwab_data as s
 u = s.get_underlying('IBM'); print(u)
 "
@@ -796,8 +796,8 @@ fix the `divFreq` key name; re-run. If the token is expired (KeyError/401), note
 - [ ] **Step 6: Commit**
 
 ```bash
-git -C /Users/qboy/Downloads/hft/owa add schwab_data.py tests/test_underlying_div.py
-git -C /Users/qboy/Downloads/hft/owa commit -m "feat(data): dividend frequency + per-payment in get_underlying"
+git -C ~/Downloads/hft/owa add schwab_data.py tests/test_underlying_div.py
+git -C ~/Downloads/hft/owa commit -m "feat(data): dividend frequency + per-payment in get_underlying"
 ```
 
 ---
@@ -827,8 +827,8 @@ table.owa td.div, table.owa th.div { color:#ffcc66; }
 - [ ] **Step 2: Commit**
 
 ```bash
-git -C /Users/qboy/Downloads/hft/owa add style.css
-git -C /Users/qboy/Downloads/hft/owa commit -m "style: multi-level grouped header + input panel theme"
+git -C ~/Downloads/hft/owa add style.css
+git -C ~/Downloads/hft/owa commit -m "style: multi-level grouped header + input panel theme"
 ```
 
 ---
@@ -1023,7 +1023,7 @@ st.download_button(
 
 Run:
 ```bash
-cd /Users/qboy/Downloads/hft/owa
+cd ~/Downloads/hft/owa
 .venv/bin/python -c "import ast; ast.parse(open('app.py').read()); print('parse ok')"
 .venv/bin/python -m pytest tests -q
 ```
@@ -1033,7 +1033,7 @@ Expected: `parse ok`; all tests pass (dates, finance, dividends, calc, flatten, 
 
 Run:
 ```bash
-cd /Users/qboy/Downloads/hft/owa
+cd ~/Downloads/hft/owa
 .venv/bin/python -m streamlit run app.py --server.headless true --server.port 8772 >/tmp/owa_v2.log 2>&1 &
 for i in $(seq 1 40); do code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8772/); [ "$code" = "200" ] && break; sleep 1; done
 echo "http=$code"; tail -5 /tmp/owa_v2.log
@@ -1044,8 +1044,8 @@ Expected: `http=200`, no traceback in the log. (Full visual check of the grouped
 - [ ] **Step 4: Commit**
 
 ```bash
-git -C /Users/qboy/Downloads/hft/owa add app.py
-git -C /Users/qboy/Downloads/hft/owa commit -m "feat(ui): Bloomberg input panel + multi-level grouped table (dividends, IRR, margin)"
+git -C ~/Downloads/hft/owa add app.py
+git -C ~/Downloads/hft/owa commit -m "feat(ui): Bloomberg input panel + multi-level grouped table (dividends, IRR, margin)"
 ```
 
 ---
@@ -1057,7 +1057,7 @@ git -C /Users/qboy/Downloads/hft/owa commit -m "feat(ui): Bloomberg input panel 
 
 - [ ] **Step 1: Full offline suite**
 
-Run: `cd /Users/qboy/Downloads/hft/owa && .venv/bin/python -m pytest -q`
+Run: `cd ~/Downloads/hft/owa && .venv/bin/python -m pytest -q`
 Expected: all green (no network).
 
 - [ ] **Step 2: Update README**
@@ -1069,8 +1069,8 @@ the CoC vs IRR (XIRR) distinction, the Simple/Compound toggle, and that the scre
 - [ ] **Step 3: Commit**
 
 ```bash
-git -C /Users/qboy/Downloads/hft/owa add README.md
-git -C /Users/qboy/Downloads/hft/owa commit -m "docs: README v2 Bloomberg mode notes"
+git -C ~/Downloads/hft/owa add README.md
+git -C ~/Downloads/hft/owa commit -m "docs: README v2 Bloomberg mode notes"
 ```
 
 ---

@@ -6,11 +6,11 @@
 
 **Architecture:** Three focused modules — `calc.py` (pure, network-free return math), `schwab_data.py` (all Schwab I/O: auth + chain/quote/expiration fetch + flatten), `app.py` (Streamlit UI rendering a hand-built terminal-styled HTML table). Credentials load from a gitignored `.env`. Pure math is TDD'd against the screenshot; flatten is TDD'd against a recorded JSON fixture; the live network path is verified manually.
 
-**Tech Stack:** Python 3, Streamlit, `schwab-py` (already vendored at `/Users/qboy/Downloads/hft/api-schwab-py`), pandas, python-dotenv, pytest.
+**Tech Stack:** Python 3, Streamlit, `schwab-py` (already vendored at `~/Downloads/hft/api-schwab-py`), pandas, python-dotenv, pytest.
 
 **Spec:** `docs/specs/2026-06-18-owa-covered-write-calculator-design.md`
 
-**Working directory for all paths below:** `/Users/qboy/Downloads/hft/owa/`
+**Working directory for all paths below:** `~/Downloads/hft/owa/`
 
 ---
 
@@ -62,7 +62,7 @@ Streamlit clone of the Bloomberg Covered Option Write Calculator, backed by the 
 1. `python3 -m venv .venv && source .venv/bin/activate`
 2. `pip install -r requirements.txt`
 3. Copy `.env.example` to `.env` and fill in `api_key`, `app_secret`, `token_path`
-   (the token is shared with the ibhft project at `/Users/qboy/ibhft/token.json`).
+   (the token is shared with the ibhft project at `~/ibhft/token.json`).
 
 ## Run
 `streamlit run app.py`

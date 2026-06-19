@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-18
 **Status:** Approved (pending spec review)
-**Location:** `/Users/qboy/Downloads/hft/owa/`
+**Location:** `~/Downloads/hft/owa/`
 **Supersedes/extends:** `2026-06-18-owa-covered-write-calculator-design.md` (v1)
 
 ## Purpose
