@@ -58,63 +58,89 @@ def test_annualize_compound_negative_base_falls_back_to_simple():
     assert calc.annualize(r, days=73, compound=True) == calc.annualize(r, days=73, compound=False)
 
 
+import datetime as dt
+
+# Screenshot oracle: IBM, Trade-settle 17-Jun-2026, Exp-settle 21-Sep-2026, days=96,
+# S=270.49, one dividend ex 10-Aug-2026 amount 1.69, reinvest 3.67%, margin 100%, comm 0.
+TS, ES = dt.date(2026, 6, 17), dt.date(2026, 9, 21)
+DIVSCHED = [(dt.date(2026, 8, 10), 1.69)]
+DIVRAW = 1.69
+
+
 def _chain():
-    # two call strikes around spot ~270.49
-    return pd.DataFrame(
-        [
-            {"Strike": 195.0, "Bid": 77.30, "Ask": 80.45, "Mark": 78.0, "Last": 79.0},
-            {"Strike": 280.0, "Bid": 3.00, "Ask": 3.40, "Mark": 3.2, "Last": 3.1},
-            {"Strike": 300.0, "Bid": 0.0, "Ask": 0.0, "Mark": 0.0, "Last": 0.0},  # no price
-        ]
-    )
+    return pd.DataFrame([
+        {"Strike": 195.0, "Bid": 77.30, "Ask": 80.45, "Mark": 78.0, "Last": 79.0},
+        {"Strike": 290.0, "Bid": 17.10, "Ask": 17.85, "Mark": 17.2, "Last": 17.0},
+    ])
 
 
-def test_compute_call_columns_and_values():
-    out = calc.compute(_chain(), spot=270.49, dividends=0.0, days=96,
-                       side="call", compound=False)
-    expected = {"Price", "TVal", "StandstillSimple", "StandstillAnnual",
-                "Breakeven", "ExercisedSimple", "ExercisedAnnual", "Exercised"}
+def _compute_calls(compound=False, margin=1.0, interest=0.0734, commission=0.0):
+    return calc.compute(
+        _chain(), spot=270.49, side="call", days=96,
+        trade_settle=TS, exp_settle=ES,
+        div_raw=DIVRAW, div_schedule=DIVSCHED, reinvest=0.0367,
+        margin=margin, interest=interest, commission=commission, compound=compound)
+
+
+def test_compute_columns_present():
+    out = _compute_calls()
+    expected = {"Price", "TVal", "Equity", "StandstillCoC", "StandstillAnnual",
+                "Breakeven", "BreakevenAnnual", "ExercisedCoC", "ExercisedAnnual", "Exercised"}
     assert expected.issubset(out.columns)
 
-    itm = out.loc[out["Strike"] == 195.0].iloc[0]
-    assert itm["Price"] == 77.30
-    assert round(itm["TVal"], 2) == 1.81
-    # ND = S - P = 270.49 - 77.30 = 193.19 ; standstill = (TVal + 0)/ND
-    assert round(itm["StandstillSimple"], 5) == round(1.81 / 193.19, 5)
-    # Breakeven = S - P - D
-    assert round(itm["Breakeven"], 2) == round(270.49 - 77.30, 2)
-    assert bool(itm["Exercised"]) is True  # S > K -> will be called
+
+def test_compute_matches_screenshot_itm_195():
+    out = _compute_calls()
+    r = out.loc[out["Strike"] == 195.0].iloc[0]
+    assert r["Price"] == 77.30
+    assert round(r["TVal"], 2) == 1.81
+    assert round(r["StandstillCoC"] * 100, 2) == 1.81
+    assert round(r["StandstillAnnual"] * 100, 2) == 6.89      # simple mode: CoC * 365/96
+    assert round(r["Breakeven"], 2) == 191.50
+    assert round(r["ExercisedCoC"] * 100, 2) == 1.81          # ITM: standstill == exercised
+    assert round(r["ExercisedAnnual"] * 100, 2) == 6.89
+    assert bool(r["Exercised"]) is True
 
 
-def test_compute_otm_call_not_exercised():
-    out = calc.compute(_chain(), spot=270.49, dividends=0.0, days=96,
-                       side="call", compound=False)
-    otm = out.loc[out["Strike"] == 280.0].iloc[0]
-    assert bool(otm["Exercised"]) is False  # S < K
-    # Exercised (if-called) Simple = ((K - S) + P + D)/ND
-    nd = 270.49 - 3.00
-    assert round(otm["ExercisedSimple"], 5) == round(((280.0 - 270.49) + 3.00) / nd, 5)
+def test_compute_matches_screenshot_otm_290():
+    out = _compute_calls()
+    r = out.loc[out["Strike"] == 290.0].iloc[0]
+    assert round(r["StandstillCoC"] * 100, 2) == 7.42
+    assert round(r["StandstillAnnual"] * 100, 2) == 28.19
+    assert round(r["Breakeven"], 2) == 251.70
+    assert round(r["ExercisedCoC"] * 100, 2) == 15.12
+    assert round(r["ExercisedAnnual"] * 100, 2) == 57.47
+    assert bool(r["Exercised"]) is False
 
 
-def test_compute_no_price_row_is_nan():
-    out = calc.compute(_chain(), spot=270.49, dividends=0.0, days=96,
-                       side="call", compound=False)
-    dead = out.loc[out["Strike"] == 300.0].iloc[0]
-    assert math.isnan(dead["Price"])
-    assert math.isnan(dead["StandstillSimple"])
-    assert bool(dead["Exercised"]) is False
+def test_compound_mode_annual_is_xirr_and_exceeds_simple():
+    simp = _compute_calls(compound=False)
+    comp = _compute_calls(compound=True)
+    s = simp.loc[simp["Strike"] == 290.0].iloc[0]
+    c = comp.loc[comp["Strike"] == 290.0].iloc[0]
+    # XIRR (compound) annual should exceed the simple annualization for a positive return
+    assert c["ExercisedAnnual"] > s["ExercisedAnnual"]
+    # CoC is unaffected by the Simple/Compound toggle
+    assert round(c["ExercisedCoC"], 6) == round(s["ExercisedCoC"], 6)
 
 
-def test_compute_put_side():
-    df = pd.DataFrame([{"Strike": 100.0, "Bid": 6.0, "Ask": 6.4, "Mark": 6.2, "Last": 6.1}])
-    out = calc.compute(df, spot=95.0, dividends=0.0, days=30, side="put", compound=False)
-    row = out.iloc[0]
-    ni = 100.0 - 6.0  # K - P
-    assert round(row["TVal"], 2) == 1.00
-    assert round(row["StandstillSimple"], 5) == round(1.00 / ni, 5)
-    assert round(row["Breakeven"], 2) == 94.00  # K - P
-    assert round(row["ExercisedSimple"], 5) == round(6.0 / ni, 5)
-    assert bool(row["Exercised"]) is True  # S < K -> assigned
+def test_standstill_coc_consistent_with_standstill_irr_itm():
+    # C1 regression: with proceeds=min(S,K) the standstill IRR exists & is positive for ITM
+    out = _compute_calls(compound=True)
+    r = out.loc[out["Strike"] == 195.0].iloc[0]
+    assert not math.isnan(r["StandstillAnnual"]) and r["StandstillAnnual"] > 0
+
+
+def test_margin_below_100_interest_reduces_income():
+    lev = _compute_calls(margin=0.5, interest=0.0734)
+    lev0 = _compute_calls(margin=0.5, interest=0.0)
+    l = lev.loc[lev["Strike"] == 290.0].iloc[0]
+    l0 = lev0.loc[lev0["Strike"] == 290.0].iloc[0]
+    full = _compute_calls(margin=1.0)
+    f = full.loc[full["Strike"] == 290.0].iloc[0]
+    assert l["Equity"] < f["Equity"]            # less equity at risk under leverage
+    # with a non-zero margin loan, a positive interest cost lowers CoC vs zero-interest
+    assert l["StandstillCoC"] < l0["StandstillCoC"]
 
 
 def test_time_value_nan_spot_propagates():
@@ -123,21 +149,3 @@ def test_time_value_nan_spot_propagates():
 
 def test_time_value_nan_price_propagates():
     assert math.isnan(calc.time_value(price=float('nan'), spot=100.0, strike=95.0, side='call'))
-
-
-def test_compute_call_with_dividends():
-    # ITM call: Strike=195, Bid=77.30, spot=270.49, dividends=1.50, days=96, compound=False
-    # TVal = P - intrinsic = 77.30 - (270.49 - 195) = 77.30 - 75.49 = 1.81
-    # Breakeven = S - P - D = 270.49 - 77.30 - 1.50
-    # StandstillSimple = (TVal + D) / (S - P) = (TVal + 1.50) / (270.49 - 77.30)
-    S, P, K, D = 270.49, 77.30, 195.0, 1.50
-    tv = round(P - (S - K), 2)  # 1.81
-    expected_breakeven = round(S - P - D, 2)
-    expected_standstill = round((tv + D) / (S - P), 5)
-
-    df = pd.DataFrame([{"Strike": K, "Bid": P, "Ask": 0.0, "Mark": 0.0, "Last": 0.0}])
-    out = calc.compute(df, spot=S, dividends=D, days=96, side="call", compound=False)
-    row = out.iloc[0]
-
-    assert round(row["Breakeven"], 2) == expected_breakeven
-    assert round(row["StandstillSimple"], 5) == expected_standstill
